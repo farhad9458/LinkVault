@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#18181b">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <title>Link Vault</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 font-sans min-h-screen flex flex-col antialiased">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-3xl mx-auto px-4 sm:px-6 flex-1 flex flex-col">
+
+        <!-- Minimal Header -->
+        <header class="pt-8 pb-6 flex flex-col gap-5">
+            <div class="flex items-center justify-between gap-4">
+                <!-- Brand Logo & Title -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <button id="headerLogoBtn" onclick="openLogoModal()" title="Customize Logo"
+                        class="w-9 h-9 shrink-0 flex items-center justify-center overflow-hidden transition-opacity hover:opacity-85 border border-zinc-200/70 dark:border-zinc-800/70">
+                        <!-- Rendered dynamically -->
+                    </button>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <h1 id="headerBrandTitle" onclick="selectCategory('all')"
+                            class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 truncate cursor-pointer">
+                            Link Vault
+                        </h1>
+                        <button onclick="openLogoModal()" title="Customize Logo"
+                            class="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors">
+                            <i class="fa-solid fa-sliders text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Header Actions -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="themeToggleBtn" title="Toggle Light/Dark Mode"
+                        class="w-9 h-9 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
+                        <i class="fa-solid fa-moon dark:hidden text-sm"></i>
+                        <i class="fa-solid fa-sun hidden dark:inline text-sm"></i>
+                    </button>
+                    <button onclick="openLinkModal()"
+                        class="px-3.5 h-9 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 text-sm font-medium flex items-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span>Add Link</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Real-time Search Bar -->
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-sm"></i>
+                <input type="text" id="searchInput" placeholder="Search links by title or URL..."
+                    class="w-full pl-10 pr-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 outline-none text-sm transition-colors">
+            </div>
+        </header>
+
+        <!-- Category Filter Tabs -->
+        <nav class="pb-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div id="categoryTabs" class="flex items-center gap-1.5">
+                <!-- Dynamic Category Pills -->
+            </div>
+            <button onclick="openCategoryModal()" title="Add New Category"
+                class="w-8 h-8 rounded-full border border-dashed border-zinc-300 dark:border-zinc-700 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:border-zinc-400 dark:hover:border-zinc-500 flex items-center justify-center shrink-0 text-xs transition-colors">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </nav>
+
+        <!-- Active Category Controls (shown when a specific category is selected) -->
+        <div id="activeCatMeta" class="hidden items-center justify-between pt-4 pb-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <span id="activeCatInfo" class="font-medium"></span>
+            <div class="flex items-center gap-3">
+                <button onclick="openCategoryModal(activeCategory)" class="hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center gap-1 transition-colors">
+                    <i class="fa-regular fa-pen-to-square"></i> Rename
+                </button>
+                <button onclick="deleteCurrentCategory()" class="hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 transition-colors">
+                    <i class="fa-regular fa-trash-can"></i> Delete
+                </button>
+            </div>
+        </div>
+
+        <!-- Links List View -->
+        <main class="py-3 flex-1">
+            <div id="linksList" class="divide-y divide-zinc-200 dark:divide-zinc-800 border-b border-zinc-200 dark:border-zinc-800">
+                <!-- Dynamic Link Rows -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden py-20 text-center">
+                <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-3">No links found here.</p>
+                <button onclick="openLinkModal()" class="text-sm font-medium text-zinc-900 dark:text-zinc-100 underline underline-offset-4 hover:opacity-75">
+                    + Add your first link
+                </button>
+            </div>
+        </main>
+
+        <!-- Minimal Footer -->
+        <footer class="py-6 mt-auto flex flex-col gap-3 text-xs text-zinc-400 dark:text-zinc-500">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <span>Saved locally in your browser.</span>
+                <div class="flex items-center gap-3">
+                    <button onclick="openLogoModal()" class="hover:text-zinc-700 dark:hover:text-zinc-300 underline-offset-2 hover:underline">Logo</button>
+                    <span>&middot;</span>
+                    <button onclick="exportData()" class="hover:text-zinc-700 dark:hover:text-zinc-300 underline-offset-2 hover:underline">Export JSON</button>
+                    <span>&middot;</span>
+                    <label class="cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-300 underline-offset-2 hover:underline">
+                        Import JSON
+                        <input type="file" accept=".json" class="hidden" onchange="importData(event)">
+                    </label>
+                </div>
+            </div>
+            <div class="text-center pt-2 border-t border-zinc-100 dark:border-zinc-900">
+                <span class="text-zinc-400 dark:text-zinc-500">Developed by <strong class="font-semibold text-zinc-700 dark:text-zinc-300">Amanur Asif</strong></span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Add / Edit Link Modal -->
+    <div id="linkModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-sm p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="linkModalTitle" class="text-base font-semibold">Add Link</h2>
+                <button onclick="closeLinkModal()" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="linkForm" class="space-y-3.5">
+                <input type="hidden" id="linkId">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Title</label>
+                    <input type="text" id="linkTitle" required placeholder="e.g., GitHub"
+                        class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">URL</label>
+                    <input type="text" id="linkUrl" required placeholder="https://example.com"
+                        class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Category</label>
+                    <select id="linkCategory" required
+                        class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 outline-none text-sm">
+                    </select>
+                </div>
+
+                <!-- Link Icon / Logo Section (Auto & Manual) -->
+                <div class="pt-1">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Link Icon / Logo</label>
+                        <button type="button" id="clearCustomIconBtn" onclick="clearCustomLinkIcon()" class="hidden text-[11px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 underline underline-offset-2">
+                            Revert to Auto
+                        </button>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <div id="linkIconPreview" class="w-10 h-10 shrink-0 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 flex items-center justify-center overflow-hidden">
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-2">
+                            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
+                                <button type="button" id="linkIconModeAutoBtn" onclick="setLinkIconMode('auto')" class="py-1 rounded-md text-[11px] font-medium transition-colors">
+                                    Auto (Favicon)
+                                </button>
+                                <button type="button" id="linkIconModeManualBtn" onclick="setLinkIconMode('manual')" class="py-1 rounded-md text-[11px] font-medium transition-colors">
+                                    Manual (Custom)
+                                </button>
+                            </div>
+                            <p id="linkIconAutoHint" class="text-[11px] text-zinc-400 dark:text-zinc-500 leading-snug">
+                                Automatically fetched from the website domain, with a monogram fallback.
+                            </p>
+                            <div id="linkIconManualControls" class="hidden space-y-2">
+                                <input type="text" id="linkCustomIconUrl" placeholder="Paste image URL (https://...)"
+                                    class="w-full px-2.5 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 outline-none text-xs">
+                                <label class="flex items-center justify-center gap-1.5 w-full py-1.5 px-2.5 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 cursor-pointer text-[11px] text-zinc-600 dark:text-zinc-400 transition-colors">
+                                    <i class="fa-solid fa-arrow-up-from-bracket text-[10px]"></i>
+                                    <span id="linkIconUploadLabel">Upload image file</span>
+                                    <input type="file" id="linkCustomIconFile" accept="image/*" class="hidden" onchange="handleLinkIconFileUpload(event)">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeLinkModal()" class="px-3.5 py-2 rounded-lg text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg text-sm font-medium bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add / Rename Category Modal -->
+    <div id="categoryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-xs p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="categoryModalTitle" class="text-base font-semibold">New Category</h2>
+                <button onclick="closeCategoryModal()" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="categoryForm" class="space-y-3.5">
+                <input type="hidden" id="editCatId">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Category Name</label>
+                    <input type="text" id="catName" required placeholder="e.g., Study"
+                        class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 outline-none text-sm">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCategoryModal()" class="px-3.5 py-2 rounded-lg text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancel</button>
+                    <button type="submit" id="categorySubmitBtn" class="px-4 py-2 rounded-lg text-sm font-medium bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Customize Logo Modal -->
+    <div id="logoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-sm p-5 my-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-semibold">Customize Logo</h2>
+                <button onclick="closeLogoModal()" class="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-3 p-3.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 mb-4">
+                <div id="logoPreviewBox" class="w-10 h-10 shrink-0 flex items-center justify-center overflow-hidden border border-zinc-200/70 dark:border-zinc-800/70"></div>
+                <span id="logoPreviewTitle" class="text-lg font-semibold tracking-tight truncate">Link Vault</span>
+            </div>
+
+            <form id="logoForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">App Title</label>
+                    <input type="text" id="logoTitleInput" required maxlength="28" placeholder="Link Vault"
+                        class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 outline-none text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Logo Mode</label>
+                    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-zinc-100 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
+                        <button type="button" id="modeTextBtn" onclick="setDraftLogoMode('text')"
+                            class="py-1.5 rounded-md text-xs font-medium transition-colors">
+                            Text / Monogram
+                        </button>
+                        <button type="button" id="modeImageBtn" onclick="setDraftLogoMode('image')"
+                            class="py-1.5 rounded-md text-xs font-medium transition-colors">
+                            Custom Image
+                        </button>
+                    </div>
+                </div>
+
+                <div id="textLogoControls" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Initials or Symbol (max 3 chars)</label>
+                        <input type="text" id="logoTextInput" maxlength="3" placeholder="LV"
+                            class="w-full px-3 py-2 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 outline-none text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Background Color</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="logoBgColorInput" class="w-8 h-8 rounded cursor-pointer border border-zinc-200 dark:border-zinc-700 bg-transparent p-0.5">
+                            <div id="bgSwatches" class="flex items-center gap-1.5">
+                                <button type="button" data-color="#18181b" onclick="setDraftBgColor('#18181b')" class="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600" style="background:#18181b" title="Zinc"></button>
+                                <button type="button" data-color="#2563eb" onclick="setDraftBgColor('#2563eb')" class="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600" style="background:#2563eb" title="Blue"></button>
+                                <button type="button" data-color="#059669" onclick="setDraftBgColor('#059669')" class="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600" style="background:#059669" title="Emerald"></button>
+                                <button type="button" data-color="#7c3aed" onclick="setDraftBgColor('#7c3aed')" class="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600" style="background:#7c3aed" title="Violet"></button>
+                                <button type="button" data-color="#f4f4f5" onclick="setDraftBgColor('#f4f4f5')" class="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600" style="background:#f4f4f5" title="Light"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Text / Icon Color</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="logoTextColorInput" class="w-8 h-8 rounded cursor-pointer border border-zinc-200 dark:border-zinc-700 bg-transparent p-0.5">
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="setDraftTextColor('#ffffff')" class="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600" style="background:#ffffff" title="White"></button>
+                                <button type="button" onclick="setDraftTextColor('#18181b')" class="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600" style="background:#18181b" title="Black"></button>
+                                <button type="button" onclick="setDraftTextColor('#e4e4e7')" class="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600" style="background:#e4e4e7" title="Soft Gray"></button>
+                                <button type="button" onclick="setDraftTextColor('#fde047')" class="w-6 h-6 rounded-full border border-zinc-300 dark:border-zinc-600" style="background:#fde047" title="Yellow"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="imageLogoControls" class="hidden space-y-2">
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400">Upload Image (PNG, JPG, SVG, WebP)</label>
+                    <label class="flex items-center justify-center gap-2 w-full py-4 px-3 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 dark:hover:border-zinc-500 cursor-pointer text-xs text-zinc-600 dark:text-zinc-400 transition-colors">
+                        <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                        <span id="uploadLabelText">Choose an image file...</span>
+                        <input type="file" id="logoImageInput" accept="image/*" class="hidden" onchange="handleLogoImageUpload(event)">
+                    </label>
+                    <p class="text-[11px] text-zinc-400 dark:text-zinc-500">Saved locally in your browser. Best with square images under 1 MB.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">Logo Shape</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" id="shapeSquareBtn" onclick="setDraftShape('square')" class="py-1.5 rounded-lg border text-xs font-medium transition-colors">Square</button>
+                        <button type="button" id="shapeRoundedBtn" onclick="setDraftShape('rounded')" class="py-1.5 rounded-lg border text-xs font-medium transition-colors">Rounded</button>
+                        <button type="button" id="shapeCircleBtn" onclick="setDraftShape('circle')" class="py-1.5 rounded-lg border text-xs font-medium transition-colors">Circle</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-zinc-200 dark:border-zinc-800">
+                    <button type="button" onclick="resetLogoToDefault()" class="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 underline underline-offset-2">
+                        Reset Default
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeLogoModal()" class="px-3 py-1.5 rounded-lg text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancel</button>
+                        <button type="submit" class="px-4 py-1.5 rounded-lg text-sm font-medium bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900">Save</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
+        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl w-full max-w-xs p-5">
+            <h3 id="confirmTitle" class="text-base font-semibold mb-1">Are you sure?</h3>
+            <p id="confirmMessage" class="text-sm text-zinc-500 dark:text-zinc-400 mb-4">This action cannot be undone.</p>
+            <div class="flex items-center justify-end gap-2">
+                <button id="confirmCancelBtn" class="px-3.5 py-1.5 rounded-lg text-sm text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancel</button>
+                <button id="confirmOkBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium"></div>
+
+    <script>
+        const STORAGE_KEY_CATS = 'linkvault_en_categories_v2';
+        const STORAGE_KEY_LINKS = 'linkvault_en_links_v2';
+        const STORAGE_KEY_LOGO = 'linkvault_en_logo_v1';
+        const STORAGE_KEY_THEME = 'linkvault_theme';
+
+        const DEFAULT_CATEGORIES = [
+            { id: 'cat_bd_news', name: 'BD News' },
+            { id: 'cat_global_news', name: 'Global News' },
+            { id: 'cat_gov', name: 'Gov Services (BD)' },
+            { id: 'cat_work', name: 'Work' },
+            { id: 'cat_design', name: 'Design' },
+            { id: 'cat_dev', name: 'Development' },
+            { id: 'cat_reading', name: 'Reading' }
+        ];
+
+        const now = Date.now();
+        const DEFAULT_LINKS = [
+            // Bangladesh Top 10 News Portals
+            { id: 'lnk_bd1', title: 'Prothom Alo', url: 'https://www.prothomalo.com', categoryId: 'cat_bd_news', createdAt: now },
+            { id: 'lnk_bd2', title: 'bdnews24.com', url: 'https://bdnews24.com', categoryId: 'cat_bd_news', createdAt: now - 1000 },
+            { id: 'lnk_bd3', title: 'Dhaka Post', url: 'https://www.dhakapost.com', categoryId: 'cat_bd_news', createdAt: now - 2000 },
+            { id: 'lnk_bd4', title: 'Jago News 24', url: 'https://www.jagonews24.com', categoryId: 'cat_bd_news', createdAt: now - 3000 },
+            { id: 'lnk_bd5', title: 'Jugantor', url: 'https://www.jugantor.com', categoryId: 'cat_bd_news', createdAt: now - 4000 },
+            { id: 'lnk_bd6', title: 'The Daily Ittefaq', url: 'https://www.ittefaq.com.bd', categoryId: 'cat_bd_news', createdAt: now - 5000 },
+            { id: 'lnk_bd7', title: 'The Daily Star', url: 'https://www.thedailystar.net', categoryId: 'cat_bd_news', createdAt: now - 6000 },
+            { id: 'lnk_bd8', title: 'Kaler Kantho', url: 'https://www.kalerkantho.com', categoryId: 'cat_bd_news', createdAt: now - 7000 },
+            { id: 'lnk_bd9', title: 'Bangladesh Pratidin', url: 'https://www.bd-pratidin.com', categoryId: 'cat_bd_news', createdAt: now - 8000 },
+            { id: 'lnk_bd10', title: 'Somoy News', url: 'https://www.somoynews.tv', categoryId: 'cat_bd_news', createdAt: now - 9000 },
+
+            // Global International Top 10 News Portals
+            { id: 'lnk_gl1', title: 'The New York Times', url: 'https://www.nytimes.com', categoryId: 'cat_global_news', createdAt: now - 10000 },
+            { id: 'lnk_gl2', title: 'BBC News', url: 'https://www.bbc.com/news', categoryId: 'cat_global_news', createdAt: now - 11000 },
+            { id: 'lnk_gl3', title: 'Reuters', url: 'https://www.reuters.com', categoryId: 'cat_global_news', createdAt: now - 12000 },
+            { id: 'lnk_gl4', title: 'The Guardian', url: 'https://www.theguardian.com', categoryId: 'cat_global_news', createdAt: now - 13000 },
+            { id: 'lnk_gl5', title: 'CNN', url: 'https://edition.cnn.com', categoryId: 'cat_global_news', createdAt: now - 14000 },
+            { id: 'lnk_gl6', title: 'Al Jazeera', url: 'https://www.aljazeera.com', categoryId: 'cat_global_news', createdAt: now - 15000 },
+            { id: 'lnk_gl7', title: 'Forbes', url: 'https://www.forbes.com', categoryId: 'cat_global_news', createdAt: now - 16000 },
+            { id: 'lnk_gl8', title: 'NBC News', url: 'https://www.nbcnews.com', categoryId: 'cat_global_news', createdAt: now - 17000 },
+            { id: 'lnk_gl9', title: 'NPR News', url: 'https://www.npr.org', categoryId: 'cat_global_news', createdAt: now - 18000 },
+            { id: 'lnk_gl10', title: 'Fox News', url: 'https://www.foxnews.com', categoryId: 'cat_global_news', createdAt: now - 19000 },
+
+            // Essential Bangladesh Government Websites
+            { id: 'lnk_gv1', title: 'Bangladesh National Portal', url: 'https://bangladesh.gov.bd', categoryId: 'cat_gov', createdAt: now - 20000 },
+            { id: 'lnk_gv2', title: 'myGov (মাইগভ)', url: 'https://www.mygov.bd', categoryId: 'cat_gov', createdAt: now - 21000 },
+            { id: 'lnk_gv3', title: 'e-Passport Portal', url: 'https://www.epassport.gov.bd', categoryId: 'cat_gov', createdAt: now - 22000 },
+            { id: 'lnk_gv4', title: 'NID Services (Election Commission)', url: 'https://services.nidw.gov.bd', categoryId: 'cat_gov', createdAt: now - 23000 },
+            { id: 'lnk_gv5', title: 'Birth & Death Registration (BDRIS)', url: 'https://bdris.gov.bd', categoryId: 'cat_gov', createdAt: now - 24000 },
+            { id: 'lnk_gv6', title: 'National Board of Revenue (NBR)', url: 'https://nbr.gov.bd', categoryId: 'cat_gov', createdAt: now - 25000 },
+            { id: 'lnk_gv7', title: 'Bangladesh Railway e-Ticket', url: 'https://eticket.railway.gov.bd', categoryId: 'cat_gov', createdAt: now - 26000 },
+            { id: 'lnk_gv8', title: 'Bangladesh Bank', url: 'https://www.bb.org.bd', categoryId: 'cat_gov', createdAt: now - 27000 },
+            { id: 'lnk_gv9', title: 'Land Services Portal', url: 'https://land.gov.bd', categoryId: 'cat_gov', createdAt: now - 28000 },
+            { id: 'lnk_gv10', title: 'BRTA Service Portal', url: 'https://bsp.brta.gov.bd', categoryId: 'cat_gov', createdAt: now - 29000 },
+            { id: 'lnk_gv11', title: 'Police Clearance', url: 'https://pcc.police.gov.bd', categoryId: 'cat_gov', createdAt: now - 30000 },
+            { id: 'lnk_gv12', title: 'EkPay (Govt. Payment)', url: 'https://ekpay.gov.bd', categoryId: 'cat_gov', createdAt: now - 31000 },
+
+            // Original Links
+            { id: 'lnk_1', title: 'GitHub', url: 'https://github.com', categoryId: 'cat_dev', createdAt: now - 32000 },
+            { id: 'lnk_2', title: 'Figma', url: 'https://www.figma.com', categoryId: 'cat_design', createdAt: now - 33000 },
+            { id: 'lnk_3', title: 'Linear', url: 'https://linear.app', categoryId: 'cat_work', createdAt: now - 34000 },
+            { id: 'lnk_4', title: 'Wikipedia', url: 'https://www.wikipedia.org', categoryId: 'cat_reading', createdAt: now - 35000 }
+        ];
+
+        const DEFAULT_LOGO = {
+            mode: 'text',
+            text: 'LV',
+            title: 'Link Vault',
+            bgColor: '#18181b',
+            textColor: '#ffffff',
+            shape: 'rounded',
+            imageData: ''
+        };
+
+        let categories = [];
+        let links = [];
+        let logoConfig = { ...DEFAULT_LOGO };
+        let draftLogo = { ...DEFAULT_LOGO };
+        let activeCategory = 'all';
+        let searchQuery = '';
+        let confirmCallback = null;
+        let toastTimer = null;
+        let draftLinkIconMode = 'auto';
+        let draftLinkCustomIcon = '';
+
+        function init() {
+            loadTheme();
+            loadData();
+            setupListeners();
+            renderLogoHeader();
+            render();
+        }
+
+        function loadTheme() {
+            const saved = localStorage.getItem(STORAGE_KEY_THEME);
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+        }
+
+        function loadData() {
+            try {
+                const c = localStorage.getItem(STORAGE_KEY_CATS);
+                const l = localStorage.getItem(STORAGE_KEY_LINKS);
+                const lg = localStorage.getItem(STORAGE_KEY_LOGO);
+                categories = c ? JSON.parse(c) : [...DEFAULT_CATEGORIES];
+                links = l ? JSON.parse(l) : [...DEFAULT_LINKS];
+                logoConfig = lg ? { ...DEFAULT_LOGO, ...JSON.parse(lg) } : { ...DEFAULT_LOGO };
+            } catch {
+                categories = [...DEFAULT_CATEGORIES];
+                links = [...DEFAULT_LINKS];
+                logoConfig = { ...DEFAULT_LOGO };
+            }
+            saveData();
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY_CATS, JSON.stringify(categories));
+            localStorage.setItem(STORAGE_KEY_LINKS, JSON.stringify(links));
+            localStorage.setItem(STORAGE_KEY_LOGO, JSON.stringify(logoConfig));
+        }
+
+        function setupListeners() {
+            document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                renderLinks();
+            });
+            document.getElementById('linkForm').addEventListener('submit', handleLinkSubmit);
+            document.getElementById('categoryForm').addEventListener('submit', handleCategorySubmit);
+            document.getElementById('logoForm').addEventListener('submit', handleLogoSubmit);
+
+            document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+            document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            });
+
+            document.getElementById('logoTitleInput').addEventListener('input', (e) => {
+                draftLogo.title = e.target.value || 'Link Vault';
+                renderLogoPreview();
+            });
+            document.getElementById('logoTextInput').addEventListener('input', (e) => {
+                draftLogo.text = e.target.value;
+                renderLogoPreview();
+            });
+            document.getElementById('logoBgColorInput').addEventListener('input', (e) => {
+                draftLogo.bgColor = e.target.value;
+                renderLogoPreview();
+            });
+            document.getElementById('logoTextColorInput').addEventListener('input', (e) => {
+                draftLogo.textColor = e.target.value;
+                renderLogoPreview();
+            });
+
+            document.getElementById('linkTitle').addEventListener('input', renderLinkIconPreview);
+            document.getElementById('linkUrl').addEventListener('input', renderLinkIconPreview);
+            document.getElementById('linkCustomIconUrl').addEventListener('input', (e) => {
+                const val = e.target.value.trim();
+                draftLinkCustomIcon = val;
+                if (val) {
+                    document.getElementById('linkIconUploadLabel').textContent = 'Upload image file';
+                }
+                renderLinkIconPreview();
+            });
+        }
+
+        function formatUrl(url) {
+            let trimmed = url.trim();
+            if (!/^https?:\/\//i.test(trimmed)) trimmed = 'https://' + trimmed;
+            return trimmed;
+        }
+
+        function getDomain(url) {
+            try {
+                return new URL(url).hostname.replace(/^www\./, '');
+            } catch {
+                return url;
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getMonogramLetter(title, url) {
+            const cleanTitle = (title || '').trim();
+            if (cleanTitle) return cleanTitle.charAt(0).toUpperCase();
+            const domain = getDomain(url || '');
+            return domain ? domain.charAt(0).toUpperCase() : '?';
+        }
+
+        function getFaviconUrl(url, size = 64) {
+            if (!url || !url.trim()) return '';
+            const domain = getDomain(formatUrl(url));
+            if (!domain || domain.includes(' ')) return '';
+            return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=${size}`;
+        }
+
+        function renderLinkIconMarkup(title, url, customIcon, sizeClass = 'w-6 h-6') {
+            const letter = escapeHtml(getMonogramLetter(title, url));
+            const fallbackBadge = `<span class="${sizeClass} rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 text-xs font-semibold flex items-center justify-center shrink-0 select-none">${letter}</span>`;
+            const src = (customIcon && customIcon.trim()) ? customIcon.trim() : getFaviconUrl(url, 64);
+
+            if (!src) return fallbackBadge;
+
+            const safeSrc = escapeHtml(src);
+            return `
+                <span class="${sizeClass} relative shrink-0 rounded-md overflow-hidden border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50 dark:bg-zinc-900 flex items-center justify-center">
+                    <img src="${safeSrc}" alt="" loading="lazy"
+                        onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex');"
+                        class="w-full h-full object-cover">
+                    <span class="hidden absolute inset-0 items-center justify-center text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 select-none">${letter}</span>
+                </span>
+            `;
+        }
+
+        function setLinkIconMode(mode) {
+            draftLinkIconMode = mode;
+            const autoBtn = document.getElementById('linkIconModeAutoBtn');
+            const manualBtn = document.getElementById('linkIconModeManualBtn');
+            const autoHint = document.getElementById('linkIconAutoHint');
+            const manualControls = document.getElementById('linkIconManualControls');
+            const clearBtn = document.getElementById('clearCustomIconBtn');
+
+            const activeCls = 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700';
+            const inactiveCls = 'text-zinc-500 dark:text-zinc-400 border border-transparent hover:text-zinc-800 dark:hover:text-zinc-200';
+
+            if (mode === 'manual') {
+                manualBtn.className = `py-1 rounded-md text-[11px] font-medium transition-colors ${activeCls}`;
+                autoBtn.className = `py-1 rounded-md text-[11px] font-medium transition-colors ${inactiveCls}`;
+                autoHint.classList.add('hidden');
+                manualControls.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+            } else {
+                autoBtn.className = `py-1 rounded-md text-[11px] font-medium transition-colors ${activeCls}`;
+                manualBtn.className = `py-1 rounded-md text-[11px] font-medium transition-colors ${inactiveCls}`;
+                autoHint.classList.remove('hidden');
+                manualControls.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+            }
+            renderLinkIconPreview();
+        }
+
+        function clearCustomLinkIcon() {
+            draftLinkCustomIcon = '';
+            document.getElementById('linkCustomIconUrl').value = '';
+            document.getElementById('linkCustomIconFile').value = '';
+            document.getElementById('linkIconUploadLabel').textContent = 'Upload image file';
+            setLinkIconMode('auto');
+        }
+
+        function renderLinkIconPreview() {
+            const container = document.getElementById('linkIconPreview');
+            const title = document.getElementById('linkTitle').value;
+            const url = document.getElementById('linkUrl').value;
+            const customIcon = draftLinkIconMode === 'manual' ? draftLinkCustomIcon : '';
+            container.innerHTML = renderLinkIconMarkup(title, url, customIcon, 'w-full h-full');
+        }
+
+        function handleLinkIconFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('Please select a valid image file');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxSize = 96;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > h) {
+                        if (w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; }
+                    } else {
+                        if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    draftLinkCustomIcon = canvas.toDataURL('image/png');
+                    document.getElementById('linkCustomIconUrl').value = '';
+                    document.getElementById('linkIconUploadLabel').textContent = file.name;
+                    setLinkIconMode('manual');
+                };
+                img.onerror = () => {
+                    showToast('Could not process image');
+                    event.target.value = '';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function getShapeClass(shape) {
+            if (shape === 'square') return 'rounded-none';
+            if (shape === 'circle') return 'rounded-full';
+            return 'rounded-lg';
+        }
+
+        function applyLogoToElement(container, config) {
+            container.classList.remove('rounded-none', 'rounded-lg', 'rounded-full');
+            container.classList.add(getShapeClass(config.shape));
+
+            if (config.mode === 'image' && config.imageData) {
+                container.style.backgroundColor = 'transparent';
+                container.style.color = '';
+                container.innerHTML = `<img src="${config.imageData}" alt="${escapeHtml(config.title)}" class="w-full h-full object-cover">`;
+            } else {
+                container.style.backgroundColor = config.bgColor || DEFAULT_LOGO.bgColor;
+                container.style.color = config.textColor || DEFAULT_LOGO.textColor;
+                const displayTxt = (config.text || 'LV').slice(0, 3);
+                container.innerHTML = `<span class="font-bold text-sm tracking-tight select-none leading-none">${escapeHtml(displayTxt)}</span>`;
+            }
+        }
+
+        function renderLogoHeader() {
+            const btn = document.getElementById('headerLogoBtn');
+            const titleEl = document.getElementById('headerBrandTitle');
+            applyLogoToElement(btn, logoConfig);
+            const finalTitle = logoConfig.title || DEFAULT_LOGO.title;
+            titleEl.textContent = finalTitle;
+            document.title = finalTitle;
+        }
+
+        function renderLogoPreview() {
+            const box = document.getElementById('logoPreviewBox');
+            const titleEl = document.getElementById('logoPreviewTitle');
+            applyLogoToElement(box, draftLogo);
+            titleEl.textContent = draftLogo.title || DEFAULT_LOGO.title;
+
+            const modeTextBtn = document.getElementById('modeTextBtn');
+            const modeImageBtn = document.getElementById('modeImageBtn');
+            const textControls = document.getElementById('textLogoControls');
+            const imageControls = document.getElementById('imageLogoControls');
+
+            const activeModeCls = 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-700';
+            const inactiveModeCls = 'text-zinc-500 dark:text-zinc-400 border border-transparent hover:text-zinc-800 dark:hover:text-zinc-200';
+
+            if (draftLogo.mode === 'image') {
+                modeImageBtn.className = `py-1.5 rounded-md text-xs font-medium transition-colors ${activeModeCls}`;
+                modeTextBtn.className = `py-1.5 rounded-md text-xs font-medium transition-colors ${inactiveModeCls}`;
+                textControls.classList.add('hidden');
+                imageControls.classList.remove('hidden');
+            } else {
+                modeTextBtn.className = `py-1.5 rounded-md text-xs font-medium transition-colors ${activeModeCls}`;
+                modeImageBtn.className = `py-1.5 rounded-md text-xs font-medium transition-colors ${inactiveModeCls}`;
+                textControls.classList.remove('hidden');
+                imageControls.classList.add('hidden');
+            }
+
+            const shapes = {
+                square: document.getElementById('shapeSquareBtn'),
+                rounded: document.getElementById('shapeRoundedBtn'),
+                circle: document.getElementById('shapeCircleBtn')
+            };
+            Object.entries(shapes).forEach(([key, el]) => {
+                if (draftLogo.shape === key) {
+                    el.className = 'py-1.5 rounded-lg border text-xs font-medium bg-zinc-900 border-zinc-900 text-white dark:bg-zinc-100 dark:border-zinc-100 dark:text-zinc-900 transition-colors';
+                } else {
+                    el.className = 'py-1.5 rounded-lg border text-xs font-medium border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors';
+                }
+            });
+        }
+
+        function openLogoModal() {
+            draftLogo = { ...logoConfig };
+            document.getElementById('logoTitleInput').value = draftLogo.title || DEFAULT_LOGO.title;
+            document.getElementById('logoTextInput').value = draftLogo.text || '';
+            document.getElementById('logoBgColorInput').value = draftLogo.bgColor || DEFAULT_LOGO.bgColor;
+            document.getElementById('logoTextColorInput').value = draftLogo.textColor || DEFAULT_LOGO.textColor;
+            document.getElementById('uploadLabelText').textContent = draftLogo.imageData ? 'Replace current image...' : 'Choose an image file...';
+
+            renderLogoPreview();
+            const m = document.getElementById('logoModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeLogoModal() {
+            const m = document.getElementById('logoModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function setDraftLogoMode(mode) {
+            draftLogo.mode = mode;
+            renderLogoPreview();
+        }
+
+        function setDraftBgColor(color) {
+            draftLogo.bgColor = color;
+            document.getElementById('logoBgColorInput').value = color;
+            renderLogoPreview();
+        }
+
+        function setDraftTextColor(color) {
+            draftLogo.textColor = color;
+            document.getElementById('logoTextColorInput').value = color;
+            renderLogoPreview();
+        }
+
+        function setDraftShape(shape) {
+            draftLogo.shape = shape;
+            renderLogoPreview();
+        }
+
+        function handleLogoImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (file.size > 1.5 * 1024 * 1024) {
+                showToast('Please choose an image under 1.5 MB');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                draftLogo.imageData = e.target.result;
+                draftLogo.mode = 'image';
+                document.getElementById('uploadLabelText').textContent = file.name;
+                renderLogoPreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetLogoToDefault() {
+            draftLogo = { ...DEFAULT_LOGO };
+            document.getElementById('logoTitleInput').value = draftLogo.title;
+            document.getElementById('logoTextInput').value = draftLogo.text;
+            document.getElementById('logoBgColorInput').value = draftLogo.bgColor;
+            document.getElementById('logoTextColorInput').value = draftLogo.textColor;
+            document.getElementById('uploadLabelText').textContent = 'Choose an image file...';
+            renderLogoPreview();
+            showToast('Logo reset in preview — click Save to apply');
+        }
+
+        function handleLogoSubmit(e) {
+            e.preventDefault();
+            draftLogo.title = document.getElementById('logoTitleInput').value.trim() || DEFAULT_LOGO.title;
+            draftLogo.text = document.getElementById('logoTextInput').value.trim() || 'LV';
+            logoConfig = { ...draftLogo };
+            saveData();
+            renderLogoHeader();
+            closeLogoModal();
+            showToast('Logo updated');
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+        }
+
+        function copyUrl(url) {
+            const input = document.createElement('input');
+            input.value = url;
+            document.body.appendChild(input);
+            input.select();
+            try {
+                document.execCommand('copy');
+                showToast('URL copied');
+            } catch {
+                showToast('Failed to copy');
+            }
+            document.body.removeChild(input);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = onConfirm;
+            const m = document.getElementById('confirmModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const m = document.getElementById('confirmModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        function render() {
+            renderCategories();
+            renderLinks();
+        }
+
+        function renderCategories() {
+            const tabs = document.getElementById('categoryTabs');
+            let html = `
+                <button onclick="selectCategory('all')" class="px-3.5 py-1.5 rounded-full text-sm shrink-0 border transition-colors ${
+                    activeCategory === 'all'
+                    ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-zinc-100 dark:border-zinc-100 dark:text-zinc-900 font-medium'
+                    : 'bg-transparent border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-600'
+                }">All</button>
+            `;
+
+            categories.forEach(cat => {
+                const active = activeCategory === cat.id;
+                html += `
+                    <button onclick="selectCategory('${cat.id}')" class="px-3.5 py-1.5 rounded-full text-sm shrink-0 border transition-colors ${
+                        active
+                        ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-zinc-100 dark:border-zinc-100 dark:text-zinc-900 font-medium'
+                        : 'bg-transparent border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-600'
+                    }">${escapeHtml(cat.name)}</button>
+                `;
+            });
+
+            tabs.innerHTML = html;
+
+            const meta = document.getElementById('activeCatMeta');
+            if (activeCategory === 'all') {
+                meta.classList.add('hidden');
+                meta.classList.remove('flex');
+            } else {
+                const cat = categories.find(c => c.id === activeCategory);
+                const count = links.filter(l => l.categoryId === activeCategory).length;
+                document.getElementById('activeCatInfo').textContent = cat ? `${cat.name} · ${count} ${count === 1 ? 'link' : 'links'}` : '';
+                meta.classList.remove('hidden');
+                meta.classList.add('flex');
+            }
+        }
+
+        function renderLinks() {
+            const list = document.getElementById('linksList');
+            const empty = document.getElementById('emptyState');
+
+            const filtered = links.filter(l => {
+                const matchCat = activeCategory === 'all' || l.categoryId === activeCategory;
+                const matchSearch = !searchQuery ||
+                    l.title.toLowerCase().includes(searchQuery) ||
+                    l.url.toLowerCase().includes(searchQuery);
+                return matchCat && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = '';
+                list.classList.remove('border-b');
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            list.classList.add('border-b');
+            empty.classList.add('hidden');
+
+            list.innerHTML = filtered.map(link => {
+                const cat = categories.find(c => c.id === link.categoryId);
+                const domain = getDomain(link.url);
+                const safeUrlAttr = escapeHtml(link.url);
+                const iconHtml = renderLinkIconMarkup(link.title, link.url, link.customIcon || '', 'w-6 h-6');
+
+                return `
+                    <div class="group flex items-center justify-between gap-3 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 -mx-2 px-2 rounded-lg transition-colors">
+                        <a href="${safeUrlAttr}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 flex items-center gap-3">
+                            ${iconHtml}
+                            <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3">
+                                <span class="font-medium text-sm text-zinc-900 dark:text-zinc-100 truncate">${escapeHtml(link.title)}</span>
+                                <span class="text-xs text-zinc-400 dark:text-zinc-500 truncate">${escapeHtml(domain)}</span>
+                            </div>
+                        </a>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${cat ? `<span class="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 mr-1">${escapeHtml(cat.name)}</span>` : ''}
+                            <button onclick="copyUrl('${safeUrlAttr.replace(/'/g, "\\'")}')" title="Copy URL"
+                                class="p-1.5 rounded text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                <i class="fa-regular fa-copy text-xs"></i>
+                            </button>
+                            <button onclick="openLinkModal('${link.id}')" title="Edit Link"
+                                class="p-1.5 rounded text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                <i class="fa-regular fa-pen-to-square text-xs"></i>
+                            </button>
+                            <button onclick="deleteLink('${link.id}')" title="Delete Link"
+                                class="p-1.5 rounded text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                <i class="fa-regular fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(id) {
+            activeCategory = id;
+            render();
+        }
+
+        function populateCategorySelect() {
+            const select = document.getElementById('linkCategory');
+            if (categories.length === 0) {
+                select.innerHTML = `<option value="">No categories</option>`;
+            } else {
+                select.innerHTML = categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+            }
+        }
+
+        function openLinkModal(linkId = null) {
+            const modal = document.getElementById('linkModal');
+            document.getElementById('linkForm').reset();
+            populateCategorySelect();
+            document.getElementById('linkCustomIconFile').value = '';
+
+            if (linkId) {
+                const link = links.find(l => l.id === linkId);
+                if (!link) return;
+                document.getElementById('linkModalTitle').textContent = 'Edit Link';
+                document.getElementById('linkId').value = link.id;
+                document.getElementById('linkTitle').value = link.title;
+                document.getElementById('linkUrl').value = link.url;
+                document.getElementById('linkCategory').value = link.categoryId;
+
+                if (link.customIcon && link.customIcon.trim()) {
+                    draftLinkCustomIcon = link.customIcon.trim();
+                    const isDataUrl = draftLinkCustomIcon.startsWith('data:');
+                    document.getElementById('linkCustomIconUrl').value = isDataUrl ? '' : draftLinkCustomIcon;
+                    document.getElementById('linkIconUploadLabel').textContent = isDataUrl ? 'Custom image saved (replace...)' : 'Upload image file';
+                    setLinkIconMode('manual');
+                } else {
+                    draftLinkCustomIcon = '';
+                    document.getElementById('linkCustomIconUrl').value = '';
+                    document.getElementById('linkIconUploadLabel').textContent = 'Upload image file';
+                    setLinkIconMode('auto');
+                }
+            } else {
+                document.getElementById('linkModalTitle').textContent = 'Add Link';
+                document.getElementById('linkId').value = '';
+                if (activeCategory !== 'all') {
+                    document.getElementById('linkCategory').value = activeCategory;
+                }
+                draftLinkCustomIcon = '';
+                document.getElementById('linkCustomIconUrl').value = '';
+                document.getElementById('linkIconUploadLabel').textContent = 'Upload image file';
+                setLinkIconMode('auto');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('linkTitle').focus();
+        }
+
+        function closeLinkModal() {
+            const modal = document.getElementById('linkModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleLinkSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('linkId').value;
+            const title = document.getElementById('linkTitle').value.trim();
+            const url = formatUrl(document.getElementById('linkUrl').value);
+            const categoryId = document.getElementById('linkCategory').value;
+            const customIcon = draftLinkIconMode === 'manual' ? draftLinkCustomIcon.trim() : '';
+
+            if (id) {
+                const idx = links.findIndex(l => l.id === id);
+                if (idx !== -1) links[idx] = { ...links[idx], title, url, categoryId, customIcon };
+                showToast('Link updated');
+            } else {
+                links.unshift({ id: 'lnk_' + Date.now(), title, url, categoryId, customIcon, createdAt: Date.now() });
+                showToast('Link saved');
+            }
+
+            saveData();
+            closeLinkModal();
+            render();
+        }
+
+        function deleteLink(id) {
+            openConfirmModal('Delete link?', 'This link will be permanently removed.', () => {
+                links = links.filter(l => l.id !== id);
+                saveData();
+                render();
+                showToast('Link deleted');
+            });
+        }
+
+        function openCategoryModal(catId = null) {
+            document.getElementById('categoryForm').reset();
+            const titleEl = document.getElementById('categoryModalTitle');
+            const submitBtn = document.getElementById('categorySubmitBtn');
+            const editIdEl = document.getElementById('editCatId');
+            const nameInput = document.getElementById('catName');
+
+            if (catId) {
+                const cat = categories.find(c => c.id === catId);
+                if (!cat) return;
+                titleEl.textContent = 'Rename Category';
+                submitBtn.textContent = 'Save';
+                editIdEl.value = cat.id;
+                nameInput.value = cat.name;
+            } else {
+                titleEl.textContent = 'New Category';
+                submitBtn.textContent = 'Add';
+                editIdEl.value = '';
+            }
+
+            const m = document.getElementById('categoryModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            nameInput.focus();
+        }
+
+        function closeCategoryModal() {
+            const m = document.getElementById('categoryModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function handleCategorySubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('catName').value.trim();
+            const editId = document.getElementById('editCatId').value;
+            if (!name) return;
+
+            if (editId) {
+                const idx = categories.findIndex(c => c.id === editId);
+                if (idx !== -1) categories[idx].name = name;
+                showToast('Category renamed');
+            } else {
+                const newCat = { id: 'cat_' + Date.now(), name };
+                categories.push(newCat);
+                activeCategory = newCat.id;
+                showToast('Category added');
+            }
+
+            saveData();
+            closeCategoryModal();
+            render();
+        }
+
+        function deleteCurrentCategory() {
+            if (activeCategory === 'all') return;
+            const cat = categories.find(c => c.id === activeCategory);
+            if (!cat) return;
+            openConfirmModal(`Delete "${cat.name}"?`, 'All links inside this category will also be deleted.', () => {
+                categories = categories.filter(c => c.id !== activeCategory);
+                links = links.filter(l => l.categoryId !== activeCategory);
+                activeCategory = 'all';
+                saveData();
+                render();
+                showToast('Category deleted');
+            });
+        }
+
+        function exportData() {
+            const payload = { categories, links, logoConfig };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'link-vault-backup.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup exported');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data.categories) && Array.isArray(data.links)) {
+                        categories = data.categories;
+                        links = data.links;
+                        if (data.logoConfig && typeof data.logoConfig === 'object') {
+                            logoConfig = { ...DEFAULT_LOGO, ...data.logoConfig };
+                        }
+                        activeCategory = 'all';
+                        saveData();
+                        renderLogoHeader();
+                        render();
+                        showToast('Backup imported');
+                    } else {
+                        showToast('Invalid backup file');
+                    }
+                } catch {
+                    showToast('Could not read file');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>
