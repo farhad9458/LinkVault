@@ -85,7 +85,8 @@
                     class="w-full pl-10 pr-4 py-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 focus:border-zinc-400 dark:focus:border-zinc-600 outline-none text-sm transition-colors">
             </div>
         </header>
-                <!-- Category Filter Tabs -->
+
+        <!-- Category Filter Tabs -->
         <nav class="pb-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-2">
             <div id="categoryTabs" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
                 <!-- Dynamic Category Pills -->
@@ -95,6 +96,7 @@
                 <i class="fa-solid fa-plus"></i>
             </button>
         </nav>
+
         <!-- Active Category Controls (shown when a specific category is selected) -->
         <div id="activeCatMeta" class="hidden items-center justify-between pt-4 pb-1 text-xs text-zinc-500 dark:text-zinc-400">
             <span id="activeCatInfo" class="font-medium"></span>
@@ -826,7 +828,8 @@
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
         }
-                function openExternalLink(event, url) {
+
+        function openExternalLink(event, url) {
             event.preventDefault();
             const safeUrl = formatUrl(url);
             const isAndroid = /Android/i.test(navigator.userAgent);
@@ -839,13 +842,12 @@
                     window.location.href = intentUrl;
                     return false;
                 } catch (e) {
-                    // URL পার্স করতে সমস্যা হলে নিচের ফলব্যাক ব্যবহার হবে
+                    // Fallback below
                 }
             }
 
             window.open(safeUrl, '_blank', 'noopener,noreferrer');
             return false;
-        }
         }
 
         function copyUrl(url) {
