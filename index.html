@@ -55,6 +55,23 @@
             user-select: none;
             -webkit-touch-callout: none;
         }
+        .drag-handle {
+            touch-action: none;
+            cursor: grab;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+        .dragging-row {
+            opacity: 0.92;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+            background-color: rgba(244, 244, 245, 0.95);
+            position: relative;
+            z-index: 30;
+        }
+        .dark .dragging-row {
+            background-color: rgba(39, 39, 42, 0.95);
+        }
     </style>
 </head>
 <body class="bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 font-sans min-h-screen flex flex-col antialiased">
@@ -973,7 +990,10 @@
                 const iconHtml = renderLinkIconMarkup(link.title, link.url, link.customIcon || '', 'w-6 h-6');
 
                 return `
-                    <div data-link-id="${link.id}" draggable="true" class="link-row select-none-touch group flex items-center justify-between gap-3 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 -mx-2 px-2 rounded-lg transition-colors">
+                    <div data-link-id="${link.id}" draggable="true" class="link-row select-none-touch group flex items-center justify-between gap-2.5 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 -mx-2 px-2 rounded-lg transition-colors">
+                        <button type="button" class="drag-handle p-1.5 -ml-1 text-zinc-300 hover:text-zinc-500 dark:text-zinc-600 dark:hover:text-zinc-400 shrink-0 flex items-center justify-center" title="Drag to reorder" aria-label="Drag to reorder">
+                            <i class="fa-solid fa-grip-vertical text-xs"></i>
+                        </button>
                         <a href="${safeUrlAttr}" target="_blank" rel="noopener noreferrer external" onclick="return openExternalLink(event, '${safeUrlAttr.replace(/'/g, "\\'")}')" class="min-w-0 flex-1 flex items-center gap-3">
                             ${iconHtml}
                             <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3">
@@ -1331,6 +1351,7 @@
             const rows = document.querySelectorAll('.link-row');
             rows.forEach(row => {
                 const linkId = row.dataset.linkId;
+                const handle = row.querySelector('.drag-handle');
 
                 // Desktop HTML5 Drag & Drop
                 row.addEventListener('dragstart', (e) => {
@@ -1366,72 +1387,58 @@
                     draggedLinkId = null;
                 });
 
-                // Mobile Touch Long-Press Reorder
-                let pressTimer = null;
-                let isTouchDragging = false;
-                let touchMoved = false;
-                let startY = 0;
+                // Instant Mobile Touch Drag via Grip Handle (no long-press delay needed)
+                if (handle) {
+                    let isDragging = false;
+                    let targetLinkId = null;
 
-                row.addEventListener('touchstart', (e) => {
-                    if (e.touches.length !== 1) return;
-                    if (e.target.closest('button')) return;
-                    startY = e.touches[0].clientY;
-                    touchMoved = false;
-                    isTouchDragging = false;
-                    pressTimer = setTimeout(() => {
-                        isTouchDragging = true;
+                    handle.addEventListener('touchstart', (e) => {
+                        if (e.touches.length !== 1) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        isDragging = true;
                         draggedLinkId = linkId;
-                        row.classList.add('dragging-item');
-                        if (navigator.vibrate) navigator.vibrate(25);
-                    }, 320);
-                }, { passive: true });
+                        targetLinkId = null;
+                        row.classList.add('dragging-row');
+                        if (navigator.vibrate) navigator.vibrate(20);
+                    }, { passive: false });
 
-                row.addEventListener('touchmove', (e) => {
-                    const touch = e.touches[0];
-                    if (!isTouchDragging) {
-                        if (Math.abs(touch.clientY - startY) > 10) {
-                            clearTimeout(pressTimer);
-                        }
-                        return;
-                    }
-                    touchMoved = true;
-                    e.preventDefault();
-                    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.link-row');
-                    document.querySelectorAll('.drag-over-link').forEach(el => el.classList.remove('drag-over-link'));
-                    if (targetEl && targetEl.dataset.linkId !== draggedLinkId) {
-                        targetEl.classList.add('drag-over-link');
-                    }
-                }, { passive: false });
-
-                row.addEventListener('touchend', (e) => {
-                    clearTimeout(pressTimer);
-                    if (isTouchDragging) {
-                        const touch = e.changedTouches[0];
-                        const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.link-row');
-                        row.classList.remove('dragging-item');
+                    handle.addEventListener('touchmove', (e) => {
+                        if (!isDragging) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const touch = e.touches[0];
+                        row.style.visibility = 'hidden';
+                        const elUnder = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.link-row');
+                        row.style.visibility = '';
                         document.querySelectorAll('.drag-over-link').forEach(el => el.classList.remove('drag-over-link'));
-                        if (targetEl && targetEl.dataset.linkId && targetEl.dataset.linkId !== draggedLinkId) {
-                            if (reorderArrayById(links, draggedLinkId, targetEl.dataset.linkId)) {
+                        if (elUnder && elUnder.dataset.linkId !== draggedLinkId) {
+                            elUnder.classList.add('drag-over-link');
+                            targetLinkId = elUnder.dataset.linkId;
+                        } else {
+                            targetLinkId = null;
+                        }
+                    }, { passive: false });
+
+                    const finishDrag = () => {
+                        if (!isDragging) return;
+                        isDragging = false;
+                        row.classList.remove('dragging-row');
+                        document.querySelectorAll('.drag-over-link').forEach(el => el.classList.remove('drag-over-link'));
+                        if (targetLinkId && draggedLinkId && targetLinkId !== draggedLinkId) {
+                            if (reorderArrayById(links, draggedLinkId, targetLinkId)) {
                                 saveData();
                                 renderLinks();
                                 showToast('Link order updated');
                             }
                         }
-                        if (touchMoved) {
-                            e.preventDefault();
-                        }
-                        isTouchDragging = false;
                         draggedLinkId = null;
-                    }
-                });
+                        targetLinkId = null;
+                    };
 
-                row.addEventListener('touchcancel', () => {
-                    clearTimeout(pressTimer);
-                    isTouchDragging = false;
-                    draggedLinkId = null;
-                    row.classList.remove('dragging-item');
-                    document.querySelectorAll('.drag-over-link').forEach(el => el.classList.remove('drag-over-link'));
-                });
+                    handle.addEventListener('touchend', finishDrag);
+                    handle.addEventListener('touchcancel', finishDrag);
+                }
             });
         }
 
