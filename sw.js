@@ -1,4 +1,4 @@
-const CACHE_NAME = 'link-vault-v3';
+const CACHE_NAME = 'link-vault-v4';
 const ASSETS = [
   './',
   './index.html',
