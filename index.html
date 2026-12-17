@@ -828,11 +828,26 @@
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
         }
-        function openExternalLink(event, url) {
+                function openExternalLink(event, url) {
             event.preventDefault();
             const safeUrl = formatUrl(url);
+            const isAndroid = /Android/i.test(navigator.userAgent);
+
+            if (isAndroid) {
+                try {
+                    const parsed = new URL(safeUrl);
+                    const scheme = parsed.protocol.replace(':', '');
+                    const intentUrl = `intent://${parsed.host}${parsed.pathname}${parsed.search}${parsed.hash}#Intent;scheme=${scheme};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
+                    window.location.href = intentUrl;
+                    return false;
+                } catch (e) {
+                    // URL পার্স করতে সমস্যা হলে নিচের ফলব্যাক ব্যবহার হবে
+                }
+            }
+
             window.open(safeUrl, '_blank', 'noopener,noreferrer');
             return false;
+        }
         }
 
         function copyUrl(url) {
