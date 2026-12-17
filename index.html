@@ -35,6 +35,26 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+        .dragging-item {
+            opacity: 0.45;
+            transform: scale(0.98);
+            transition: opacity 0.12s ease, transform 0.12s ease;
+        }
+        .drag-over-cat {
+            outline: 2px dashed #71717a;
+            outline-offset: 2px;
+        }
+        .drag-over-link {
+            border-top: 2px solid #18181b !important;
+        }
+        .dark .drag-over-link {
+            border-top: 2px solid #f4f4f5 !important;
+        }
+        .select-none-touch {
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
     </style>
 </head>
 <body class="bg-white text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 font-sans min-h-screen flex flex-col antialiased">
@@ -898,7 +918,9 @@
             categories.forEach(cat => {
                 const active = activeCategory === cat.id;
                 html += `
-                    <button onclick="selectCategory('${cat.id}')" class="px-3.5 py-1.5 rounded-full text-sm shrink-0 border transition-colors ${
+                    <button data-cat-id="${cat.id}" draggable="true"
+                        onclick="selectCategory('${cat.id}')"
+                        class="cat-pill select-none-touch cursor-grab active:cursor-grabbing px-3.5 py-1.5 rounded-full text-sm shrink-0 border transition-colors ${
                         active
                         ? 'bg-zinc-900 border-zinc-900 text-white dark:bg-zinc-100 dark:border-zinc-100 dark:text-zinc-900 font-medium'
                         : 'bg-transparent border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-600'
@@ -907,6 +929,7 @@
             });
 
             tabs.innerHTML = html;
+            attachCategoryDragHandlers();
 
             const meta = document.getElementById('activeCatMeta');
             if (activeCategory === 'all') {
@@ -950,7 +973,7 @@
                 const iconHtml = renderLinkIconMarkup(link.title, link.url, link.customIcon || '', 'w-6 h-6');
 
                 return `
-                    <div class="group flex items-center justify-between gap-3 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 -mx-2 px-2 rounded-lg transition-colors">
+                    <div data-link-id="${link.id}" draggable="true" class="link-row select-none-touch group flex items-center justify-between gap-3 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 -mx-2 px-2 rounded-lg transition-colors">
                         <a href="${safeUrlAttr}" target="_blank" rel="noopener noreferrer external" onclick="return openExternalLink(event, '${safeUrlAttr.replace(/'/g, "\\'")}')" class="min-w-0 flex-1 flex items-center gap-3">
                             ${iconHtml}
                             <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3">
@@ -977,6 +1000,7 @@
                     </div>
                 `;
             }).join('');
+            attachLinkDragHandlers();
         }
 
         function selectCategory(id) {
@@ -1181,6 +1205,234 @@
                 event.target.value = '';
             };
             reader.readAsText(file);
+        }
+
+        // ---- Drag & Drop + Mobile Long-Press Reordering ----
+        let draggedCatId = null;
+        let draggedLinkId = null;
+
+        function reorderArrayById(arr, fromId, toId) {
+            const fromIdx = arr.findIndex(item => item.id === fromId);
+            const toIdx = arr.findIndex(item => item.id === toId);
+            if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return false;
+            const [moved] = arr.splice(fromIdx, 1);
+            arr.splice(toIdx, 0, moved);
+            return true;
+        }
+
+        function attachCategoryDragHandlers() {
+            const pills = document.querySelectorAll('.cat-pill');
+            pills.forEach(pill => {
+                const catId = pill.dataset.catId;
+
+                // Desktop HTML5 Drag & Drop
+                pill.addEventListener('dragstart', (e) => {
+                    draggedCatId = catId;
+                    pill.classList.add('dragging-item');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', catId);
+                });
+                pill.addEventListener('dragend', () => {
+                    draggedCatId = null;
+                    pill.classList.remove('dragging-item');
+                    document.querySelectorAll('.drag-over-cat').forEach(el => el.classList.remove('drag-over-cat'));
+                });
+                pill.addEventListener('dragover', (e) => {
+                    if (!draggedCatId || draggedCatId === catId) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    pill.classList.add('drag-over-cat');
+                });
+                pill.addEventListener('dragleave', () => {
+                    pill.classList.remove('drag-over-cat');
+                });
+                pill.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    pill.classList.remove('drag-over-cat');
+                    if (draggedCatId && draggedCatId !== catId) {
+                        if (reorderArrayById(categories, draggedCatId, catId)) {
+                            saveData();
+                            renderCategories();
+                            showToast('Category order updated');
+                        }
+                    }
+                    draggedCatId = null;
+                });
+
+                // Mobile Touch Long-Press Reorder
+                let pressTimer = null;
+                let isTouchDragging = false;
+                let touchMoved = false;
+                let startX = 0;
+
+                pill.addEventListener('touchstart', (e) => {
+                    if (e.touches.length !== 1) return;
+                    startX = e.touches[0].clientX;
+                    touchMoved = false;
+                    isTouchDragging = false;
+                    pressTimer = setTimeout(() => {
+                        isTouchDragging = true;
+                        draggedCatId = catId;
+                        pill.classList.add('dragging-item');
+                        if (navigator.vibrate) navigator.vibrate(25);
+                    }, 320);
+                }, { passive: true });
+
+                pill.addEventListener('touchmove', (e) => {
+                    const touch = e.touches[0];
+                    if (!isTouchDragging) {
+                        if (Math.abs(touch.clientX - startX) > 10) {
+                            clearTimeout(pressTimer);
+                        }
+                        return;
+                    }
+                    touchMoved = true;
+                    e.preventDefault();
+                    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.cat-pill');
+                    document.querySelectorAll('.drag-over-cat').forEach(el => el.classList.remove('drag-over-cat'));
+                    if (targetEl && targetEl.dataset.catId !== draggedCatId) {
+                        targetEl.classList.add('drag-over-cat');
+                    }
+                }, { passive: false });
+
+                pill.addEventListener('touchend', (e) => {
+                    clearTimeout(pressTimer);
+                    if (isTouchDragging) {
+                        const touch = e.changedTouches[0];
+                        const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.cat-pill');
+                        pill.classList.remove('dragging-item');
+                        document.querySelectorAll('.drag-over-cat').forEach(el => el.classList.remove('drag-over-cat'));
+                        if (targetEl && targetEl.dataset.catId && targetEl.dataset.catId !== draggedCatId) {
+                            if (reorderArrayById(categories, draggedCatId, targetEl.dataset.catId)) {
+                                saveData();
+                                renderCategories();
+                                showToast('Category order updated');
+                            }
+                        }
+                        if (touchMoved) {
+                            e.preventDefault();
+                        }
+                        isTouchDragging = false;
+                        draggedCatId = null;
+                    }
+                });
+
+                pill.addEventListener('touchcancel', () => {
+                    clearTimeout(pressTimer);
+                    isTouchDragging = false;
+                    draggedCatId = null;
+                    pill.classList.remove('dragging-item');
+                    document.querySelectorAll('.drag-over-cat').forEach(el => el.classList.remove('drag-over-cat'));
+                });
+            });
+        }
+
+        function attachLinkDragHandlers() {
+            const rows = document.querySelectorAll('.link-row');
+            rows.forEach(row => {
+                const linkId = row.dataset.linkId;
+
+                // Desktop HTML5 Drag & Drop
+                row.addEventListener('dragstart', (e) => {
+                    draggedLinkId = linkId;
+                    row.classList.add('dragging-item');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', linkId);
+                });
+                row.addEventListener('dragend', () => {
+                    draggedLinkId = null;
+                    row.classList.remove('dragging-item');
+                    document.querySelectorAll('.drag-over-link').forEach(el => el.classList.remove('drag-over-link'));
+                });
+                row.addEventListener('dragover', (e) => {
+                    if (!draggedLinkId || draggedLinkId === linkId) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    row.classList.add('drag-over-link');
+                });
+                row.addEventListener('dragleave', () => {
+                    row.classList.remove('drag-over-link');
+                });
+                row.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    row.classList.remove('drag-over-link');
+                    if (draggedLinkId && draggedLinkId !== linkId) {
+                        if (reorderArrayById(links, draggedLinkId, linkId)) {
+                            saveData();
+                            renderLinks();
+                            showToast('Link order updated');
+                        }
+                    }
+                    draggedLinkId = null;
+                });
+
+                // Mobile Touch Long-Press Reorder
+                let pressTimer = null;
+                let isTouchDragging = false;
+                let touchMoved = false;
+                let startY = 0;
+
+                row.addEventListener('touchstart', (e) => {
+                    if (e.touches.length !== 1) return;
+                    if (e.target.closest('button')) return;
+                    startY = e.touches[0].clientY;
+                    touchMoved = false;
+                    isTouchDragging = false;
+                    pressTimer = setTimeout(() => {
+                        isTouchDragging = true;
+                        draggedLinkId = linkId;
+                        row.classList.add('dragging-item');
+                        if (navigator.vibrate) navigator.vibrate(25);
+                    }, 320);
+                }, { passive: true });
+
+                row.addEventListener('touchmove', (e) => {
+                    const touch = e.touches[0];
+                    if (!isTouchDragging) {
+                        if (Math.abs(touch.clientY - startY) > 10) {
+                            clearTimeout(pressTimer);
+                        }
+                        return;
+                    }
+                    touchMoved = true;
+                    e.preventDefault();
+                    const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.link-row');
+                    document.querySelectorAll('.drag-over-link').forEach(el => el.classList.remove('drag-over-link'));
+                    if (targetEl && targetEl.dataset.linkId !== draggedLinkId) {
+                        targetEl.classList.add('drag-over-link');
+                    }
+                }, { passive: false });
+
+                row.addEventListener('touchend', (e) => {
+                    clearTimeout(pressTimer);
+                    if (isTouchDragging) {
+                        const touch = e.changedTouches[0];
+                        const targetEl = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.link-row');
+                        row.classList.remove('dragging-item');
+                        document.querySelectorAll('.drag-over-link').forEach(el => el.classList.remove('drag-over-link'));
+                        if (targetEl && targetEl.dataset.linkId && targetEl.dataset.linkId !== draggedLinkId) {
+                            if (reorderArrayById(links, draggedLinkId, targetEl.dataset.linkId)) {
+                                saveData();
+                                renderLinks();
+                                showToast('Link order updated');
+                            }
+                        }
+                        if (touchMoved) {
+                            e.preventDefault();
+                        }
+                        isTouchDragging = false;
+                        draggedLinkId = null;
+                    }
+                });
+
+                row.addEventListener('touchcancel', () => {
+                    clearTimeout(pressTimer);
+                    isTouchDragging = false;
+                    draggedLinkId = null;
+                    row.classList.remove('dragging-item');
+                    document.querySelectorAll('.drag-over-link').forEach(el => el.classList.remove('drag-over-link'));
+                });
+            });
         }
 
         window.addEventListener('DOMContentLoaded', init);
